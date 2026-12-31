@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A New Year letter for you</title>
+<meta name="claude:search" content="A New Year 2027 greeting website in English. The visitor sees their name, opens an envelope, releases sky lanterns, taps stars for wishes and reads a letter, with fireworks on a night sky.">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--night:#17143a;--plum:#4a2763;--gold:#ffc766;--rose:#ff93ad;--ivory:#fff6e6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0);color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:linear-gradient(var(--night),var(--plum)) fixed var(--night);color:var(--ivory);font:1.05rem/1.7 Nunito,system-ui,sans-serif;text-align:center;overflow-x:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{position:relative;min-height:100%;display:flex;align-items:center;justify-content:center;padding:32px 20px}
+section{display:none;width:100%;max-width:520px;flex-direction:column;align-items:center;gap:20px}
+section.on{display:flex;animation:in .8s ease}
+@keyframes in{from{opacity:0;transform:scale(.96)}}
+h1,h2{font-family:Kalam,cursive;line-height:1.3;color:var(--gold)}
+h1{font-size:clamp(2.2rem,10vw,3.6rem);overflow-wrap:anywhere}
+h2{font-size:1.9rem}
+button{font:700 1rem Nunito,sans-serif;background:var(--gold);color:var(--night);border:0;border-radius:40px;padding:13px 30px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--rose);outline-offset:3px}
+#env{width:240px;height:160px;background:var(--ivory);position:relative;border-radius:8px;padding:0;animation:float 3s ease-in-out infinite}
+#env::before{content:"";position:absolute;inset:0 0 auto;height:90px;background:#f3dcb8;clip-path:polygon(0 0,100% 0,50% 100%)}
+#env::after{content:"❤";position:absolute;top:62px;left:50%;transform:translateX(-50%);font-size:2.4rem;color:#e0456b}
+@keyframes float{50%{transform:translateY(-12px) rotate(-2deg)}}
+#sky{position:relative;width:100%;height:270px}
+.lan{position:absolute;bottom:0;width:58px;height:74px;border-radius:45% 45% 25% 25%;background:radial-gradient(circle at 50% 80%,#fff3b0,#ff9d4d 55%,#e0456b);box-shadow:0 0 30px #ff9d4d;padding:0;transition:transform 2.5s ease,opacity 2.5s}
+.lan.go{transform:translateY(-200px) scale(.6);opacity:.35}
+.stars{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.stars button{background:none;color:var(--gold);font-size:3rem;padding:4px 8px}
+.stars button.seen{color:var(--rose)}
+.msg{min-height:5.2em;font-family:Kalam,cursive;font-size:1.3rem}
+#paper{background:var(--ivory);color:#3b2350;border-radius:6px;padding:26px 22px;text-align:left;font:1.2rem/1.8 Kalam,cursive;white-space:pre-wrap;width:100%;min-height:340px;transform:rotate(-1deg)}
+.year{font:700 clamp(5rem,30vw,10rem)/1 Kalam,cursive;color:var(--gold);text-shadow:0 0 30px var(--rose)}
+input{font:1.1rem Nunito,sans-serif;padding:12px 18px;border-radius:40px;border:0;width:100%;background:var(--ivory);color:var(--night);text-align:center}
+#out{overflow-wrap:anywhere;font-weight:700}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<main>
+
+<section id="make">
+<h2>Who are you sending a wish to?</h2>
+<input id="nm" placeholder="Their name (e.g. Priya)" aria-label="Name" maxlength="30">
+<button id="mk">Create link</button>
+<p id="out" aria-live="polite"></p>
+<button id="pv" hidden>See preview</button>
+</section>
+
+<section>
+<h1><span class="name"></span>, this is for you</h1>
+<p>Open this letter before the year changes.</p>
+<button id="env" class="next" aria-label="Open the letter"></button>
+<p>Tap the envelope</p>
+</section>
+
+<section>
+<h1>Happy New Year, <span class="name"></span>!</h1>
+<p class="msg">The world gets a new year. My happiness is that I get another one with you in my life.</p>
+<button class="next">Continue</button>
+</section>
+
+<section>
+<h2>A wish in every lantern</h2>
+<p>Tap a lantern to send it into the sky.</p>
+<div id="sky"></div>
+<p class="msg" id="dua" aria-live="polite"></p>
+<button class="next">On to the stars</button>
+</section>
+
+<section>
+<h2>Five stars, five little things</h2>
+<div class="stars" id="stars"></div>
+<p class="msg" id="baat" aria-live="polite">Touch any star.</p>
+<button class="next">One last letter</button>
+</section>
+
+<section>
+<div id="paper"></div>
+<button class="next">Celebrate</button>
+</section>
+
+<section>
+<div class="year">2027</div>
+<h2><span class="name"></span>, may this year be yours</h2>
+<p>Keep smiling, always. With lots of love,<br><b class="from"></b></p>
+<button id="again">Watch again</button>
+</section>
+</main>
+<script>
+const FROM="Asmit"; // change the sender name here
+const $=s=>document.querySelector(s), pages=[...document.querySelectorAll("section")];
+let name="", page=0, timer;
+const clean=s=>s.trim().replace(/\s+/g,"-");
+function show(i){
+  page=i; clearInterval(timer);
+  pages.forEach((p,n)=>p.classList.toggle("on",n===i));
+  scrollTo(0,0);
+  if(i===3) lanterns();
+  if(i===5) letter();
+  if(i===2||i===6) for(let k=0;k<5;k++) setTimeout(()=>burst(),k*350);
+}
+function load(){
+  let h=location.hash.slice(1);
+  try{h=decodeURIComponent(h)}catch(e){}
+  name=h.replace(/-/g," ").trim().slice(0,30);
+  document.querySelectorAll(".name").forEach(e=>e.textContent=name);
+  show(name?1:0);
+}
+document.querySelectorAll(".next").forEach(b=>b.onclick=()=>show(page+1));
+$("#again").onclick=()=>show(1);
+$(".from").textContent=FROM;
+$("#mk").onclick=()=>{
+  const n=clean($("#nm").value);
+  if(!n){$("#out").textContent="Please type a name first.";return}
+  const hosted=location.hostname.endsWith("github.io");
+  const text=(hosted?location.href.split("#")[0]:"")+"#"+n;
+  $("#out").textContent=(hosted?"Send this link: ":"Add this to the end of your share link: ")+text;
+  navigator.clipboard?.writeText(text).then(()=>$("#out").textContent+=" (copied)").catch(()=>{});
+  $("#pv").hidden=false;
+  $("#pv").onclick=()=>{location.hash=n};
+};
+const duas=["May every morning of yours begin in peace.","May your quietest dream come true this year.","May you stay healthy and full of energy.","May your home always echo with laughter."];
+function lanterns(){
+  const sky=$("#sky"); sky.innerHTML=""; $("#dua").textContent="";
+  duas.forEach((d,i)=>{
+    const b=document.createElement("button");
+    b.className="lan"; b.style.left=`calc(${i*25+12.5}% - 29px)`; b.setAttribute("aria-label","Lantern "+(i+1));
+    b.onclick=()=>{b.classList.add("go");$("#dua").textContent=d};
+    sky.append(b);
+  });
+}
+["You make even my ordinary days feel special.","When courage runs low, remember I am with you.","Your laugh is one thing that should never change.","Thank you for last year, for every little thing.","We will make more memories this year. I promise."].forEach((t,i)=>{
+  const b=document.createElement("button");
+  b.textContent="★"; b.setAttribute("aria-label","Star "+(i+1));
+  b.onclick=()=>{b.classList.add("seen");$("#baat").textContent=t;burst()};
+  $("#stars").append(b);
+});
+function letter(){
+  const t=`Dear ${name},\n\nSome people don't make any noise in our lives. They just quietly make everything better. For me, that is you.\n\nThis new year, I wish you as much happiness as you give to others. May you have no fear of falling and the whole sky to fly in.\n\nAlways yours,\n${FROM}`;
+  let i=0; $("#paper").textContent="";
+  timer=setInterval(()=>{$("#paper").textContent=t.slice(0,++i);if(i>=t.length)clearInterval(timer)},28);
+}
+const c=$("#c"),x=c.getContext("2d"),still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+let parts=[];
+function size(){c.width=innerWidth;c.height=innerHeight} size(); onresize=size;
+function burst(px=Math.random()*c.width,py=Math.random()*c.height*.55){
+  if(still) return;
+  const col=["#ffc766","#ff93ad","#8fe3ff","#fff6e6"][Math.random()*4|0];
+  for(let i=0;i<55;i++){const a=Math.random()*6.28,s=Math.random()*4+1;parts.push({x:px,y:py,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,col})}
+}
+(function draw(){
+  x.clearRect(0,0,c.width,c.height);
+  parts=parts.filter(p=>p.l>0);
+  parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.04;p.l-=.014;x.globalAlpha=Math.max(p.l,0);x.fillStyle=p.col;x.fillRect(p.x,p.y,3,3)});
+  requestAnimationFrame(draw);
+})();
+setInterval(()=>{if(page===6&&!document.hidden)burst()},700);
+addEventListener("hashchange",load);
+load();
+</script>
+</body>
+</html>
